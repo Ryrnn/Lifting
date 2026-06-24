@@ -136,6 +136,20 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .empty { text-align: center; padding: 56px 20px; color: var(--dim); }
 .empty .eicon { font-size: 44px; margin-bottom: 12px; }
 .empty p { font-size: 14px; line-height: 1.6; }
+
+/* BACKUP ROW */
+.backup-row { display: flex; gap: 8px; padding: 0 14px 0; }
+.backup-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--s1); border: 1px solid var(--border); border-radius: 10px; padding: 11px; color: var(--dim); font-size: 13px; font-weight: 500; cursor: pointer; }
+.backup-btn:active { background: var(--s2); }
+.backup-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+/* CONFIRM MODAL */
+.confirm-box { background: var(--s2); border-radius: 14px; padding: 20px; margin-bottom: 12px; }
+.confirm-box p { font-size: 14px; color: #aaa; line-height: 1.6; margin-bottom: 16px; }
+.confirm-btns { display: flex; gap: 8px; }
+.cbtn { flex: 1; padding: 12px; border-radius: 100px; font-family: 'Barlow Condensed', sans-serif; font-size: 16px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; border: none; cursor: pointer; }
+.cbtn-cancel { background: var(--border); color: var(--dim); }
+.cbtn-confirm { background: var(--danger,#FF4F4F); color: #fff; }
 </style>
 </head>
 <body>
@@ -156,6 +170,16 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
       </div>
     </div>
     <div class="scroll pb" id="home-list"></div>
+    <div class="backup-row">
+      <button class="backup-btn" onclick="exportData()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export Backup
+      </button>
+      <button class="backup-btn" onclick="triggerImport()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        Import Backup
+      </button>
+    </div>
     <div class="footer">
       <button class="btn-acc btn-fab" onclick="openAddModal()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -163,6 +187,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
       </button>
     </div>
   </div>
+  <input type="file" id="import-input" accept=".json" style="display:none" onchange="importData(event)">
 
   <!-- DAY -->
   <div class="screen off-right" id="s-day">
@@ -206,16 +231,9 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
     <div class="scroll pb" id="past-body"></div>
   </div>
 
-  <!-- ADD DAY MODAL -->
+  <!-- ADD DAY / CONFIRM MODAL -->
   <div class="overlay" id="modal" onclick="overlayTap(event)">
-    <div class="modal">
-      <h2>Add a Day</h2>
-      <div class="presets" id="presets"></div>
-      <div class="divider">or name your own</div>
-      <input class="cinput" id="cinput" placeholder="e.g. Push Day, Pull Day…" />
-      <button class="btn-acc" onclick="confirmAdd()">Add Day</button>
-      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
-    </div>
+    <div class="modal"></div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -344,14 +362,22 @@ function renderHome() {
 // ── ADD DAY MODAL ─────────────────────────────────────────────────────────────
 function openAddModal() {
   selPreset=null;
-  document.getElementById('cinput').value='';
-  document.getElementById('presets').innerHTML = PRESETS.map((p,i)=>
+  const overlay = document.getElementById('modal');
+  const modalEl = overlay.querySelector('.modal');
+  modalEl.innerHTML = `
+    <h2>Add a Day</h2>
+    <div class="presets" id="presets"></div>
+    <div class="divider">or name your own</div>
+    <input class="cinput" id="cinput" placeholder="e.g. Push Day, Pull Day…" />
+    <button class="btn-acc" onclick="confirmAdd()">Add Day</button>
+    <button class="btn-cancel" onclick="closeModal()">Cancel</button>`;
+  modalEl.querySelector('.presets').innerHTML = PRESETS.map((p,i)=>
     `<div class="preset" id="pr-${i}" onclick="pickPreset(${i})">
       <span class="pemoji">${p.e}</span>
       <span class="pname">${p.n}</span>
     </div>`
   ).join('');
-  document.getElementById('modal').classList.add('on');
+  overlay.classList.add('on');
 }
 function pickPreset(i) {
   selPreset=i;
@@ -556,6 +582,50 @@ function viewSess(sid) {
   }
   body.innerHTML = html;
   show('s-past');
+}
+
+// ── EXPORT / IMPORT ───────────────────────────────────────────────────────────
+function exportData() {
+  const json = JSON.stringify(db, null, 2);
+  const blob = new Blob([json], {type: 'application/json'});
+  const url  = URL.createObjectURL(blob);
+  const date = new Date().toISOString().split('T')[0];
+  const a    = document.createElement('a');
+  a.href = url; a.download = `lifts-backup-${date}.json`;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
+  toast('Backup saved to Files ✓', true);
+}
+
+function triggerImport() {
+  const overlay  = document.getElementById('modal');
+  const modalEl  = overlay.querySelector('.modal');
+  modalEl.innerHTML = `
+    <h2>Import Backup</h2>
+    <div class="confirm-box">
+      <p>This will <strong style="color:var(--text)">replace all your current data</strong> with the backup file.<br><br>Export first if you want to keep what you have.</p>
+      <div class="confirm-btns">
+        <button class="cbtn cbtn-cancel" onclick="closeModal()">Cancel</button>
+        <button class="cbtn cbtn-confirm" onclick="closeModal();document.getElementById('import-input').click()">Continue</button>
+      </div>
+    </div>`;
+  overlay.classList.add('on');
+}
+
+function importData(e) {
+  const file = e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (!parsed.days) throw new Error('Invalid');
+      db = { unit: 'kg', ...parsed };
+      persist(); renderHome();
+      toast('Backup restored ✓', true);
+    } catch(err) { toast('Invalid backup file'); }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
 }
 
 // ── TOAST ─────────────────────────────────────────────────────────────────────
