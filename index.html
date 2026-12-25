@@ -191,6 +191,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
 .repeat span { display: block; font-size: 13px; color: #A0A0A0; margin-top: 3px; line-height: 1.4; }
 
 /* HOME EXTRAS */
+.home-head .version { color: #8A8A8A; font-size: 12px; margin-top: 3px; }
 .prog-link { width: 100%; display: flex; align-items: center; justify-content: space-between; background: none; border: 1px solid var(--border); border-radius: var(--r); padding: 13px 16px; margin-bottom: 9px; color: var(--acc); font-family: inherit; font-size: 15px; font-weight: 500; cursor: pointer; }
 .prog-link:active { background: var(--s2); }
 .hint { background: var(--s1); border: 1px solid var(--border); border-radius: var(--r); padding: 12px 15px; margin-bottom: 9px; font-size: 13px; line-height: 1.5; color: #A0A0A0; }
@@ -227,7 +228,7 @@ html, body { height: 100%; background: var(--bg); color: var(--text); font-famil
   <div class="screen" id="s-home">
     <div class="home-head">
       <div class="home-head-row">
-        <div><h1>Lifts</h1><p id="home-sub">Your workout journal</p></div>
+        <div><h1>Lifts</h1><p id="home-sub">Your workout journal</p><p class="version">Version 2.0</p></div>
         <div class="unit-toggle">
           <button class="unit-opt" id="u-kg" onclick="setUnit('kg')">KG</button>
           <button class="unit-opt" id="u-lb" onclick="setUnit('lb')">LB</button>
